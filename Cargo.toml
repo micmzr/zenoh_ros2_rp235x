@@ -1,0 +1,102 @@
+[workspace]
+
+[package]
+name = "rp235x_example"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# Run with:
+#   ZENOH_CONFIG_OVERRIDE=listen/endpoints=["tcp/0.0.0.0:7447"] ros2 run rmw_zenoh_cpp rmw_zenohd
+#   cp config.json.example config.json      # edit router_addr, ssid and pass 
+#   cargo run --release
+
+[dependencies]
+# Embassy async runtime — RP235x (Cortex-M0+) platform
+# executor-thread only — executor-interrupt is not used.
+embassy-executor = { git = "https://github.com/embassy-rs/embassy", rev = "210c6ec7637a74a717b65cba90e1673d2cafb401", features = [
+    "defmt",
+] }
+
+# RP235x HAL
+embassy-rp = { git = "https://github.com/embassy-rs/embassy", rev = "210c6ec7637a74a717b65cba90e1673d2cafb401", features = [
+    "defmt", 
+    "rp235xa",
+    "unstable-pac",
+    "binary-info",
+    "executor-thread", 
+    "executor-interrupt",
+    "time-driver",
+    "critical-section-impl",
+] }
+
+# TCP/IP networking stack
+embassy-net = { git = "https://github.com/embassy-rs/embassy", rev = "210c6ec7637a74a717b65cba90e1673d2cafb401", features = [
+    "defmt",
+    "tcp",
+    "udp",
+    "dhcpv4",
+    "medium-ethernet",
+    "dns",
+    "ipv4", 
+] }
+
+cyw43 = { git = "https://github.com/embassy-rs/embassy", rev = "210c6ec7637a74a717b65cba90e1673d2cafb401", features = ["defmt", "firmware-logs"] }
+cyw43-pio = { git = "https://github.com/embassy-rs/embassy", rev = "210c6ec7637a74a717b65cba90e1673d2cafb401", features = ["defmt"] }
+
+# Async timing
+embassy-time = { git = "https://github.com/embassy-rs/embassy", rev = "210c6ec7637a74a717b65cba90e1673d2cafb401", features = ["defmt", "defmt-timestamp-uptime"] }
+
+# Shared SPI bus helper (wraps Spi + CS into one peripheral)
+#embedded-hal-bus = { version = "0.3", features = ["async"] }
+
+# Async SPI/I2C trait definitions (provides SpiDevice::transfer_in_place)
+embedded-hal-async = "1.0"
+
+# Async I/O trait implementations — required for NodeBuilder::open()
+embedded-io-async = { version = "0.7", features = ["defmt"] }
+
+# Serialization for ROS2 messages
+heapless = { version = "0.8", features = ["serde"] }
+serde = { version = "1.0", default-features = false, features = ["derive"] }
+
+# Static storage helpers
+static_cell = "2"
+
+# Embedded logging via RTT (probe-rs)
+defmt = "1.0"
+defmt-rtt = "1.0"
+panic-probe = { version = "0.3", features = ["print-defmt"] }
+
+# Cortex-M startup and runtime
+cortex-m = { version = "0.7", features = ["inline-asm"] }
+cortex-m-rt = "0.7"
+
+# Atomic operations for Cortex-M0+ (RP2040) single-core use.
+# unsafe-assume-single-core: safe for RP2040 (single-threaded async).
+portable-atomic = "1"
+
+# zenoh-ros2-nostd library
+zenoh-ros2-nostd = { git = "https://github.com/micmzr/zenoh_ros2_nostd.git", rev = "ab22c6ea6de89ced3356a50fee6d90009061d337", features = [
+    "defmt",
+] }
+
+[profile.dev]
+codegen-units = 1
+debug = true
+debug-assertions = true
+opt-level = "z"         # -Oz: size-optimised; safe to use for dev
+overflow-checks = true
+
+[profile.release]
+codegen-units = 1
+debug = true             # retain debug symbols for probe-rs stack traces
+debug-assertions = false
+lto = "fat"
+opt-level = "z"
+overflow-checks = false
+
+[package.metadata.embassy]
+build = [
+  { target = "thumbv8m.main-none-eabihf", artifact-dir = "." }
+]
